@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Friend Alerts</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <img class="logo" src="icons/48.png" alt="">
+  <div class="who">
+    <h1>Friend Alerts</h1>
+    <p id="status"><i></i><span></span><button id="allow" hidden>Allow</button></p>
+  </div>
+  <button id="refresh" class="icon" title="Check now" aria-label="Check now">
+    <svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 1 6.9 4H16v2h6V4h-2v2.7A10 10 0 1 0 22 12h-2a8 8 0 1 1-8-8Z"/></svg>
+  </button>
+</header>
+
+<nav role="tablist">
+  <button role="tab" data-tab="activity">Activity</button>
+  <button role="tab" data-tab="friends">Friends</button>
+  <button role="tab" data-tab="requests">Requests<b id="request-count" hidden></b></button>
+  <button role="tab" data-tab="settings">Settings</button>
+</nav>
+
+<main>
+  <section id="activity">
+    <div class="chips" id="filters">
+      <button data-filter="all">All</button>
+      <button data-filter="request">Requests</button>
+      <button data-filter="added">Added</button>
+      <button data-filter="removed">Removed</button>
+    </div>
+    <div class="list" id="log"></div>
+  </section>
+
+  <section id="friends">
+    <div class="find">
+      <svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg>
+      <input id="search" type="search" placeholder="Find a friend" aria-label="Find a friend" autocomplete="off" spellcheck="false">
+      <span id="online-count"></span>
+    </div>
+    <div class="list" id="people"></div>
+  </section>
+
+  <section id="requests">
+    <div class="list" id="pending"></div>
+    <button class="wide" id="open-requests">Open on Roblox</button>
+  </section>
+
+  <section id="settings">
+    <h2>Alerts</h2>
+    <div class="card">
+      <label title="Turns every pop-up on or off. The activity list keeps filling."><span>Pop-up alerts</span><input type="checkbox" data-set="enabled"></label>
+      <div class="sub" id="kinds">
+        <label title="Someone sends you a request"><span>Friend requests</span><input type="checkbox" data-set="request"></label>
+        <label title="You and someone become friends"><span>New friends</span><input type="checkbox" data-set="added"></label>
+        <label title="Someone is off your friends list"><span>Lost friends</span><input type="checkbox" data-set="removed"></label>
+        <label title="Star someone in the Friends tab first"><span>Favorite comes online</span><input type="checkbox" data-set="online"></label>
+        <label title="With a Join button, when they allow joining"><span>Favorite plays a game</span><input type="checkbox" data-set="playing"></label>
+      </div>
+    </div>
+    <h2>How alerts show</h2>
+    <div class="card">
+      <div id="style">
+        <label title="No pop-ups for an hour. They still land in Activity."><span>Snooze for 1 hour</span><em id="snooze-left"></em><input type="checkbox" id="snooze"></label>
+        <label title="Waits with alerts until you leave the game"><span>Hold while I play</span><input type="checkbox" data-set="hold"></label>
+        <label data-chromium title="Play a sound with each alert"><span>Sound</span><input type="checkbox" data-set="sound"></label>
+        <label data-chromium title="Alerts wait on screen until you close them"><span>Stay on screen</span><input type="checkbox" data-set="sticky"></label>
+      </div>
+    </div>
+    <button class="wide" id="test">Send a test alert</button>
+    <h2>Accounts</h2>
+    <div class="card" id="accounts"></div>
+    <div class="card">
+      <label title="Also checks accounts you used before, every 5 minutes"><span>Watch all accounts</span><input type="checkbox" data-set="others"></label>
+    </div>
+    <h2>History</h2>
+    <div class="row">
+      <button class="wide" id="save">Save as a file</button>
+      <button class="wide" id="clear">Clear activity</button>
+    </div>
+    <footer>
+      <p>Made by <a href="https://github.com/LostMorality" target="_blank" rel="noopener">Pops on GitHub</a></p>
+      <p>Not made by or connected to Roblox</p>
+    </footer>
+  </section>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

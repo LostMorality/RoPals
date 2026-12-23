@@ -1,0 +1,17 @@
+{
+  "name": "friend-alerts-for-roblox",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/all.js",
+    "icons": "node tools/make-icons.js",
+    "store": "node tools/make-store-art.js",
+    "build": "node tools/build.js"
+  },
+  "devDependencies": {
+    "puppeteer": "^26.3.0",
+    "web-ext": "^10.10.0",
+    "ws": "^8.23.4"
+  }
+}
