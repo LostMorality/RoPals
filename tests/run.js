@@ -216,9 +216,9 @@ async faults() {
   });
   world.friends[1000].add(206);
   world.push("FriendshipCreated", 206);
-  await until(async () => (await b.get("log")).some((e) => e.user === 206 && e.type === "added"), 4000);
+  const listed = await until(async () => (await b.get("log")).some((e) => e.user === 206 && e.type === "added"), 4000);
   await forceCheck();
-  ok((await b.get("status")).error === null && !(await b.get("outbox")).length, "alerts blocked by the system: checks go on, change is listed");
+  ok(listed >= 0 && (await b.get("status")).error === null && !(await b.get("outbox")).length, "alerts blocked by the system: checks go on, change is listed");
   await b.sw.evaluate(() => { chrome.notifications.create = self.keep; });
 
   world.people[5003] = { displayName: "Gone Guy", name: "gone_guy", banned: true };
@@ -279,13 +279,18 @@ async accounts() {
 
   // Switch accounts in the middle of a check
   const kept = (await acc(1000)).friends.length;
-  await b.sw.evaluate(() => {
+  world.friends[1000].add(207);
+  const mixed = await b.sw.evaluate(() => {
     const real = getMe;
     let calls = 0;
     getMe = async () => (++calls === 2 ? ((getMe = real), { id: 2000, name: "tester_alt" }) : real());
-    return check({ force: true }).then(() => true);
+    return check({ force: true }).then(async () => {
+      const { accounts, log } = await chrome.storage.local.get(["accounts", "log"]);
+      return { friends: accounts[1000].friends.length, told: log.some((e) => e.user === 207) };
+    });
   });
-  ok((await acc(1000)).friends.length === kept, "account switched mid-check: nothing gets mixed up");
+  ok(mixed.friends === kept && !mixed.told, "account switched mid-check: nothing gets mixed up");
+  ok((await b.wait("You and Hazel", 15000)) >= 0, "and the change is found on the next check");
 
   // Settings
   await b.sw.evaluate(() => actions.settings({ patch: { removed: false } }));
