@@ -1,8 +1,8 @@
-<p align="center"><img src="pictures/hero.png" alt="Friend Alerts for Roblox: an alert for a friend request, a lost friend and a favorite who started playing" width="100%"></p>
+<p align="center"><img src="pictures/hero.png" alt="RoPals: an alert for a friend request, a lost friend and a favorite who started playing" width="100%"></p>
 
-# Friend Alerts for Roblox
+# RoPals: Friend Alerts for Roblox
 
-Somebody sends you a friend request, or quietly drops you, and Roblox tells you whenever it feels like it. This tells you in seconds.
+Somebody sends you a friend request, or quietly drops you, and Roblox tells you whenever it feels like it. RoPals tells you in seconds.
 
 It's a free browser extension for Chrome, Edge, Brave, Opera and Firefox. No account, no ads, nothing to pay for.
 

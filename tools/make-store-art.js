@@ -36,7 +36,7 @@ const picture = (id) => `data:image/svg+xml;base64,${Buffer.from(drawPerson(id))
 const dataUrl = (file) => `data:image/png;base64,${fs.readFileSync(file).toString("base64")}`;
 
 const alertCard = (id, title, text, buttons) => `
-  <div class="alert"><div class="app"><img src="${ICON}">Friend Alerts for Roblox</div>
+  <div class="alert"><div class="app"><img src="${ICON}">RoPals: Friend Alerts for Roblox</div>
   <div class="in"><img src="${picture(id)}"><div><b>${title}</b><span>${text}</span></div></div>
   ${buttons ? `<div class="btns">${buttons.map((b) => `<i>${b}</i>`).join("")}</div>` : ""}</div>`;
 
@@ -134,10 +134,10 @@ const CSS = `
     "store/3-friends.png": [1280, 800, wide("friends", "See who’s on and join them", "Star your favorites and get told when they start playing.")],
     "store/4-requests.png": [1280, 800, wide("requests", "Answer requests on the spot", "Accept or decline without opening Roblox.")],
     "store/5-settings.png": [1280, 800, wide("settings", "Only the alerts you want", "Pick what matters, snooze, or hold alerts while you play.")],
-    "store/tile-small.png": [440, 280, `<div style="width:440px;height:280px;background:#1b2140;display:grid;place-content:center;justify-items:center;gap:18px"><img src="${ICON}" width="104"><h1 style="font-size:36px;letter-spacing:-.5px">Friend Alerts</h1></div>`],
-    "store/tile-large.png": [1400, 560, `<div style="width:1400px;height:560px;background:#1b2140;display:grid;grid-template-columns:1fr 430px;align-items:center;padding:0 110px;gap:60px"><div><img src="${ICON}" width="110"><h1 style="font-size:68px;margin-top:28px">Friend Alerts</h1><p style="font-size:29px;color:#bcc5ea;margin-top:14px">Know who added you, and who left.</p></div><div class="stack">${request}${lost}</div></div>`],
+    "store/tile-small.png": [440, 280, `<div style="width:440px;height:280px;background:#1b2140;display:grid;place-content:center;justify-items:center;gap:18px"><img src="${ICON}" width="104"><h1 style="font-size:44px;letter-spacing:-.5px">RoPals</h1></div>`],
+    "store/tile-large.png": [1400, 560, `<div style="width:1400px;height:560px;background:#1b2140;display:grid;grid-template-columns:1fr 430px;align-items:center;padding:0 110px;gap:60px"><div><img src="${ICON}" width="110"><h1 style="font-size:84px;margin-top:24px">RoPals</h1><p style="font-size:31px;color:#bcc5ea;margin-top:10px">Friend alerts for Roblox</p></div><div class="stack">${request}${lost}</div></div>`],
     "store/logo.png": [300, 300, `<div style="width:300px;height:300px;display:grid;place-items:center"><img src="${ICON}" width="256"></div>`],
-    "pictures/hero.png": [1280, 520, `<div class="page" style="height:520px"><div><h1>Friend Alerts for Roblox</h1><p>Know who added you, and who left.</p></div><div class="stack" style="zoom:.93">${request}${lost}${playing}</div></div>`],
+    "pictures/hero.png": [1280, 520, `<div class="page" style="height:520px"><div><img src="${ICON}" width="92" style="display:block;margin-bottom:24px"><h1 style="font-size:76px">RoPals</h1><p>Friend alerts for Roblox. Know who added you, and who left.</p></div><div class="stack" style="zoom:.93">${request}${lost}${playing}</div></div>`],
   };
   const out = await browser.newPage();
   for (const [file, [width, height, html]] of Object.entries(art)) {

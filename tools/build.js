@@ -13,7 +13,7 @@ function firefoxManifest(manifest) {
   m.background = { scripts: [manifest.background.service_worker] };
   m.browser_specific_settings = {
     gecko: {
-      id: "friend-alerts@lostmorality.github.io",
+      id: "ropals@lostmorality.github.io",
       strict_min_version: "142.0",
       data_collection_permissions: { required: ["none"] },
     },
@@ -67,9 +67,9 @@ const manifest = JSON.parse(fs.readFileSync(path.join(SRC, "manifest.json"), "ut
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, "firefox"), { recursive: true });
-fs.writeFileSync(path.join(DIST, "friend-alerts-chrome-edge.zip"), zip(files));
+fs.writeFileSync(path.join(DIST, "ropals-chrome-edge-opera.zip"), zip(files));
 const ff = files.map(([n, d]) => [n, n === "manifest.json" ? Buffer.from(JSON.stringify(firefoxManifest(manifest), null, 2)) : d]);
-fs.writeFileSync(path.join(DIST, "friend-alerts-firefox.zip"), zip(ff));
+fs.writeFileSync(path.join(DIST, "ropals-firefox.zip"), zip(ff));
 for (const [n, d] of ff) {
   const to = path.join(DIST, "firefox", n);
   fs.mkdirSync(path.dirname(to), { recursive: true });

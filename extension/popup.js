@@ -378,7 +378,7 @@ $("#save").onclick = () => {
   ]);
   const head = ["When", "What", "Name", "Username", "User ID", "Friends since", "Your account"];
   const text = "\ufeff" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
-  const link = el("a", { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: "friend-activity.csv" });
+  const link = el("a", { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: "ropals-history.csv" });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 };

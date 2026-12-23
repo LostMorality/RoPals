@@ -3,13 +3,13 @@
 Copy these into the store forms. Pictures are in this folder.
 
 ## Name
-Friend Alerts for Roblox
+RoPals: Friend Alerts for Roblox
 
 ## Short description (from the manifest)
 Tells you right away when you get a friend request, make a new friend, lose one, or a favorite starts playing.
 
 ## Description
-Get told when something changes on your Roblox friends list, within seconds and not the next day.
+RoPals tells you when something changes on your Roblox friends list, within seconds and not the next day.
 
 ALERTS FOR
 • Friend requests, with Accept and Decline on the alert
@@ -31,7 +31,7 @@ Everything stays in your browser. It has no server, no ads and no tracking, and 
 GOOD TO KNOW
 Your browser has to be running. What you missed while it was closed shows up when you open it. Friends who hide their online status stay hidden. In Firefox alerts have no buttons, so click the alert instead.
 
-Free and open source: https://github.com/LostMorality/friend-alerts
+Free and open source: https://github.com/LostMorality/RoPals
 
 Not made by or connected to Roblox Corporation.
 
@@ -39,8 +39,8 @@ Not made by or connected to Roblox Corporation.
 Chrome: Social Networking. Edge: Social. Firefox: Alerts & Updates, Social & Communication.
 
 ## Links
-- Website: https://github.com/LostMorality/friend-alerts
-- Privacy policy: https://github.com/LostMorality/friend-alerts/blob/main/PRIVACY.md
+- Website: https://github.com/LostMorality/RoPals
+- Privacy policy: https://github.com/LostMorality/RoPals/blob/main/PRIVACY.md
 
 ## Single purpose (Chrome)
 Tells the user about changes to their own Roblox friends list: requests, new friends, lost friends, and chosen friends coming online.

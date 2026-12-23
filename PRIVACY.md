@@ -1,6 +1,6 @@
 # Privacy
 
-Friend Alerts for Roblox has no server, no analytics and no ads. Nobody but you and Roblox sees any of this.
+RoPals has no server, no analytics and no ads. Nobody but you and Roblox sees any of this.
 
 **What it reads.** While you are signed in to Roblox, it asks Roblox for your friends list, your friend requests, which friends are online, whether you are in a game yourself (only if you turn on "Hold while I play"), and names and profile pictures. It never reads your password or your login cookie. Your browser sends the cookie to Roblox by itself, the same way it does when you open the site.
 
@@ -10,6 +10,6 @@ Friend Alerts for Roblox has no server, no analytics and no ads. Nobody but you 
 
 **Deleting it.** "Clear activity" in Settings empties the history. Removing the extension deletes everything it stored. A history file you saved yourself stays where you put it.
 
-Changes to this page show up in its [history on GitHub](https://github.com/LostMorality/friend-alerts/commits/main/PRIVACY.md).
+Changes to this page show up in its [history on GitHub](https://github.com/LostMorality/RoPals/commits/main/PRIVACY.md).
 
 Last changed: December 23, 2026
