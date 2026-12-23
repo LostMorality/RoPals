@@ -21,7 +21,7 @@ ALSO IN IT
 • A list of the last 500 changes that you can save as a file
 • Your friends list with search, who is online and what they are playing
 • All waiting friend requests in one place
-• Watches the other accounts you've used in this browser
+• New and lost friends on the other accounts you've used in this browser
 • Snooze for an hour, or hold alerts until you leave your game
 • Dark and light look
 
@@ -64,4 +64,4 @@ Tells the user about changes to their own Roblox friends list: requests, new fri
 - Firefox: the manifest says no data collection, because nothing goes to the developer or anyone but Roblox.
 
 ## Notes for reviewers
-Needs a signed-in Roblox account in the same browser. Open the extension, go to Settings and press "Send a test alert" to see an alert without waiting for a friend. Friend changes show up within 10 seconds (about a minute in Firefox). The code is not minified.
+Needs a signed-in Roblox account in the same browser. Open the extension, go to Settings and press "Send a test alert" to see an alert without waiting for a friend. Friend changes show up within 10 seconds (about a minute in Firefox). The code is not minified. A test account can be provided on request.

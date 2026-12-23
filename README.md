@@ -8,13 +8,13 @@ It's a free browser extension for Chrome, Edge, Brave, Opera and Firefox. No acc
 
 ## What you get
 
-| | |
+| Alert or tool | What it does |
 |---|---|
 | **Friend requests** | An alert with Accept and Decline right on it |
 | **New friends** | Know when they said yes |
 | **Lost friends** | Who left, how long you were friends, and whether the account was banned or deleted |
 | **Favorites** | Star a friend and hear when they come online or start a game, with a Join button |
-| **All your accounts** | Accounts you've used in this browser get watched too |
+| **Your other accounts** | New and lost friends on accounts you've used in this browser before |
 | **History** | The last 500 changes, and you can save them as a file |
 
 ### See everything that changed
@@ -51,8 +51,10 @@ Then sign in to Roblox in the same browser. That's the whole setup.
 
 ## Good to know
 
-- Your browser has to be running. When it was closed, you get everything you missed as soon as it opens. In Chrome, Edge and Brave you can allow background apps in the browser's system settings, and then alerts keep coming with the window closed.
+- Your browser has to be running. When it was closed, you see what changed as soon as it opens. In Chrome, Edge and Brave you can allow background apps in the browser's system settings, and then alerts keep coming with the window closed.
 - It looks every 10 seconds in Chrome, Edge and Brave. Firefox puts extensions to sleep, so there it takes up to about a minute.
+- Friend requests are only checked for the account you're signed in to. Roblox shows them to nobody else.
+- With "Hold while I play" on, friend news waits for you. Favorites who came online in the meantime are skipped, since that's old news by then.
 - Firefox can't put buttons on alerts. Click the alert to open the right Roblox page.
 - Friends who hide their online status stay hidden. Roblox decides that, not me.
 - Roblox doesn't say who ended a friendship, so removing somebody yourself also shows up as a lost friend.

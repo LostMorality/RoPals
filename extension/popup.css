@@ -111,7 +111,7 @@ section.on { display: flex; }
 .answer button { padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: var(--hover); }
 .answer .yes { background: var(--accent); color: #fff; }
 .answer button:hover:enabled { filter: brightness(1.12); }
-.answer span { color: var(--dim); font-size: 12px; max-width: 130px; text-align: right; }
+.words .problem { color: var(--bad); }
 
 .empty { height: 100%; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; color: var(--dim); padding: 0 40px; }
 .empty svg { width: 40px; height: 40px; fill: var(--line); margin-bottom: 6px; }

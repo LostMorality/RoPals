@@ -300,7 +300,11 @@ function recheckIn(ms) {
 }
 
 async function confirmRemoved(account, missing, countDrop) {
-  if (!missing.length) return [];
+  if (!missing.length) {
+    delete account.missing;
+    delete account.holeSince;
+    return [];
+  }
   const now = Date.now();
   const hole = missing.length > 50 && countDrop < missing.length / 2;
   if (hole) {
@@ -453,8 +457,10 @@ async function commit(account, events) {
     }
     await chrome.storage.local.set(save);
   });
-  if (events.length) await deliver();
+  if (events.length) await deliver().catch((e) => console.warn("Delivery failed:", e.message));
 }
+
+class AccountSwitched extends Error {}
 
 async function checkMain(me, hints, force) {
   const accounts = await load("accounts", {});
@@ -471,6 +477,7 @@ async function checkMain(me, hints, force) {
 
   const events = [];
   const errors = [];
+  let listsRead = false;
   if (hints.size && account.friends) {
     try {
       const found = await applyHints(account, hints);
@@ -482,6 +489,7 @@ async function checkMain(me, hints, force) {
   }
   const friendsChanged = changed(friendCount, account.friendCount, account.lastFriends);
   if (friendsChanged || account.recheck > 0 || Object.keys(account.missing ?? {}).length || due(account.lastFriends)) {
+    listsRead = true;
     try {
       const drop = friendCount === null ? 0 : (account.friendCount ?? 0) - friendCount;
       const found = await diffFriends(account, drop);
@@ -495,6 +503,7 @@ async function checkMain(me, hints, force) {
     }
   }
   if (changed(requestCount, account.requestCount, account.lastRequests) || hints.size || due(account.lastRequests)) {
+    listsRead = true;
     try {
       const found = await diffRequests(account, hints);
       events.push(...found);
@@ -512,10 +521,9 @@ async function checkMain(me, hints, force) {
   }
   await learnDates(account).catch(() => (account.datesTry = now));
   // Signing in to another account halfway through would mix up the two.
-  if (events.length && (await getMe())?.id !== me.id) return [];
+  if ((events.length || listsRead) && (await getMe())?.id !== me.id) throw new AccountSwitched();
   await commit(account, events);
-  if (errors.length) throw errors[0];
-  return events;
+  return { found: events, error: errors[0] };
 }
 
 // Fills in friendship dates one batch at a time.
@@ -621,22 +629,31 @@ function check({ hints = [], force = false, online = false } = {}) {
         return [];
       }
       startLive(me.id);
-      const found = await checkMain(me, job.hints, job.force);
+      const { found, error } = await checkMain(me, job.hints, job.force);
       await checkOnline(me, job.online).catch((e) => console.warn("Online check failed:", e.message));
       await checkOthers(me);
-      await deliver();
-      failures = 0;
-      await setStatus({ signedIn: true, account: me.id, error: null, lastCheck: Date.now() });
+      await deliver().catch((e) => console.warn("Delivery failed:", e.message));
+      await setStatus({ signedIn: true, account: me.id });
+      if (error) await noteFailure(error);
+      else {
+        failures = 0;
+        await setStatus({ error: null, lastCheck: Date.now() });
+      }
       return found;
     } catch (e) {
-      failures++;
-      console.warn("Check failed:", e.message);
-      // One hiccup is normal, only a lasting problem gets shown.
-      if (failures >= 3) await setStatus({ error: e.status === 429 ? "busy" : "offline" });
+      if (e instanceof AccountSwitched) recheckIn(500);
+      else await noteFailure(e);
       return [];
     }
   });
   return job.promise;
+}
+
+async function noteFailure(e) {
+  failures++;
+  console.warn("Check failed:", e.message);
+  // One hiccup is normal, only a lasting problem gets shown.
+  if (failures >= 3) await setStatus({ error: e.status === 429 ? "busy" : "offline" });
 }
 
 // ---------- Live feed (SignalR over a web socket) ----------
@@ -771,7 +788,8 @@ async function toast(id, options) {
   } catch {
     for (const key of ["buttons", "silent", "requireInteraction"]) delete full[key];
     full.iconUrl = chrome.runtime.getURL("icons/128.png");
-    await chrome.notifications.create(id, full);
+    // Blocked alerts must not stop the checks. The change is in the list either way.
+    await chrome.notifications.create(id, full).catch((e) => console.warn("Alert not shown:", e.message));
   }
 }
 
@@ -785,9 +803,8 @@ function deliver() {
     const settings = await getSettings();
     const wanted = outbox.filter((e) => settings.enabled && settings[e.type] && Date.now() > settings.snoozeUntil);
     if (wanted.length && settings.hold) {
-      const { account } = await load("status", {});
-      const playing = account && (await amIPlaying(account).catch(() => false));
-      if (playing) return;
+      const me = await getMe().catch(() => null);
+      if (me && (await amIPlaying(me.id).catch(() => false))) return;
     }
     if (wanted.length) {
       const people = await lookUpPeople(wanted.slice(0, 50).map((e) => e.user)).catch(() => ({}));
@@ -936,7 +953,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 chrome.notifications.onClicked.addListener((id) => onToast(id));
-chrome.notifications.onButtonClicked.addListener((id, button) => onToast(id, button));
+chrome.notifications.onButtonClicked?.addListener((id, button) => onToast(id, button));
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "tick") check();
 });
@@ -955,6 +972,6 @@ setInterval(async () => {
   await setStatus({ live: live?.ready === true });
   const alarm = await chrome.alarms.get("tick");
   if (alarm?.periodInMinutes !== TICK_MINUTES) await chrome.alarms.create("tick", { periodInMinutes: TICK_MINUTES });
-  await deliver();
+  await deliver().catch((e) => console.warn("Delivery failed:", e.message));
   await check();
 })();

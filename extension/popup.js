@@ -20,7 +20,7 @@ let filter = "all";
 let tab = "activity";
 const fresh = new Set();
 const answered = new Map();
-const askedFor = new Set();
+const askedFor = new Map();
 
 function el(tag, props = {}, ...kids) {
   const node = Object.assign(document.createElement(tag), props);
@@ -193,9 +193,12 @@ function drawFriends() {
   fill($("#people"), nodes);
 }
 
+// The time is part of it, so a new request from the same person shows up again.
+const answerKey = (account, r) => `${account.id}:${r.id}:${r.sentAt}`;
+
 function drawRequests() {
   const account = data.accounts[data.status.account];
-  const list = (account?.requests ?? []).filter((r) => answered.get(r.id) !== "done");
+  const list = (account?.requests ?? []).filter((r) => answered.get(answerKey(account, r)) !== "done");
   const count = $("#request-count");
   count.hidden = !list.length;
   count.textContent = list.length > 99 || account?.requestsPartial ? "99+" : list.length;
@@ -203,20 +206,19 @@ function drawRequests() {
   const nodes = list.slice(0, 100).map((r) => {
     const mutual = r.mutual ? `${r.mutual} mutual` : "";
     const answer = el("div", { className: "answer" });
-    const state = answered.get(r.id);
-    if (state && state !== "busy") answer.append(el("span", { textContent: state }));
-    else {
-      for (const accept of [true, false]) {
-        const b = el("button", { className: accept ? "yes" : "", textContent: accept ? "Accept" : "Decline", disabled: state === "busy" });
-        b.onclick = async () => {
-          answered.set(r.id, "busy");
-          drawRequests();
-          const result = await ask({ do: "answer", account: account.id, user: r.id, accept });
-          answered.set(r.id, result?.ok ? "done" : result?.reason || "Didn't work");
-          drawRequests();
-        };
-        answer.append(keyed(b, `${accept ? "accept" : "decline"}-${r.id}`));
-      }
+    const key = answerKey(account, r);
+    const state = answered.get(key);
+    const problem = state && state !== "busy" ? state : "";
+    for (const accept of [true, false]) {
+      const b = el("button", { className: accept ? "yes" : "", textContent: accept ? "Accept" : "Decline", disabled: state === "busy" });
+      b.onclick = async () => {
+        answered.set(key, "busy");
+        drawRequests();
+        const result = await ask({ do: "answer", account: account.id, user: r.id, accept });
+        answered.set(key, result?.ok ? "done" : result?.reason || "Didn't work");
+        drawRequests();
+      };
+      answer.append(keyed(b, `${accept ? "accept" : "decline"}-${r.id}`));
     }
     const open = el(
       "button",
@@ -226,7 +228,7 @@ function drawRequests() {
         "span",
         { className: "words" },
         el("strong", { textContent: nameOf(r.id) }),
-        el("small", { textContent: [handleOf(r.id), mutual].filter(Boolean).join(" · ") }),
+        el("small", { className: problem ? "problem" : "", textContent: problem || [handleOf(r.id), mutual].filter(Boolean).join(" · ") }),
       ),
     );
     open.onclick = () => openTab(`users/${r.id}/profile`);
@@ -253,7 +255,7 @@ function drawStatus() {
   else if (status.error === "busy") text = "Roblox is limiting checks, waiting";
   else if (status.error) [kind, text] = ["bad", "Can't reach Roblox, still trying"];
   else if (me && status.live) [kind, text] = ["good", `Live · @${me.name}`];
-  else if (me) [kind, text] = ["good", `Checking every 10s · @${me.name}`];
+  else if (me) [kind, text] = ["good", `Checking every ${PLAIN_ALERTS ? 30 : 10}s · @${me.name}`];
   $("#status").className = kind;
   $("#status span").textContent = text;
 }
@@ -311,10 +313,13 @@ async function refresh() {
   const pending = data.accounts[data.status.account]?.requests ?? [];
   const friends = tab === "friends" ? (data.accounts[data.status.account]?.friends ?? []) : [];
   const wanted = [...friends, ...data.log.map((e) => e.user), ...pending.slice(0, 100).map((r) => r.id)];
-  const ids = [...new Set(wanted)].filter((id) => !askedFor.has(id));
+  const ids = [...new Set(wanted)].filter((id) => (askedFor.get(id) ?? 0) < 3);
   if (ids.length) {
-    for (const id of ids) askedFor.add(id);
-    ask({ do: "people", ids });
+    for (const id of ids) askedFor.set(id, (askedFor.get(id) ?? 0) + 1);
+    ask({ do: "people", ids }).then((people) => {
+      // Found ones are done. The rest get asked for again, three times at most.
+      for (const id of ids) if (people?.[id]?.name) askedFor.set(id, 3);
+    });
   }
 }
 

@@ -84,17 +84,20 @@ setInterval(async () => {
     ok((await until(() => last().popup?.log.includes("Milo"), 4000)) >= 0, "and it is in the activity list");
     // Firefox puts background pages to sleep. Close ours and see that it keeps looking.
     for (const p of await browser.pages()) if (p.url().startsWith("moz-extension:")) await p.close();
+    world.wsDown = true;
+    world.dropSockets();
+    await sleep(30000);
     const before = world.hits["/v1/my/friends/count"];
-    await sleep(65000);
+    await sleep(40000);
     const starts = new Set(world.reports.map((r) => r.started)).size;
     const looks = world.hits["/v1/my/friends/count"] - before;
-    ok(looks >= 1, "keeps checking by itself", `${looks} checks in 65 s, background started ${starts}x`);
+    ok(looks >= 1, "keeps checking by itself", `${looks} checks in the last 40 s, no live feed, background started ${starts}x`);
   } finally {
     await browser.close();
     close();
   }
   console.log(bad ? `firefox: ${bad} FAILED` : "firefox: ALL PASSED");
-  process.exit(bad ? 1 : 0);
+  process.stdout.write("", () => process.exit(bad ? 1 : 0));
 })().catch((e) => {
   console.error("firefox broke:", e);
   process.exit(1);

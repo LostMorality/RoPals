@@ -45,12 +45,9 @@ const CSS = `
   * { box-sizing: border-box; margin: 0; }
   body { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; background: #1b2140; overflow: hidden; }
   .page { width: 1280px; height: 800px; display: grid; grid-template-columns: 1fr 430px; gap: 60px; align-items: center; padding: 0 90px; background: #1b2140; }
-  .page.light { background: #e8edff; color: #14172b; }
   h1 { font-size: 58px; line-height: 1.08; font-weight: 700; letter-spacing: -1px; text-wrap: balance; }
   .page p { font-size: 25px; line-height: 1.4; margin-top: 22px; color: #bcc5ea; text-wrap: pretty; }
-  .page.light p { color: #4a5174; }
   .shot { width: 430px; border-radius: 16px; display: block; box-shadow: 0 24px 60px rgba(0,0,0,.4); }
-  .light .shot { box-shadow: 0 24px 60px rgba(30,45,110,.25); }
   .alert { width: 430px; background: #2b2b2f; border-radius: 12px; padding: 14px 16px 16px; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; box-shadow: 0 14px 34px rgba(0,0,0,.35); color: #fff; }
   .app { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #c5c5cb; }
   .app img { width: 16px; height: 16px; }
@@ -115,8 +112,8 @@ const CSS = `
   const id = new URL(target.url()).host;
   const shots = {};
   await page.setViewport({ width: 380, height: 560, deviceScaleFactor: 2 });
-  for (const [tab, scheme] of [["activity", "dark"], ["friends", "light"], ["requests", "dark"], ["settings", "light"]]) {
-    await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+  for (const tab of ["activity", "friends", "requests", "settings"]) {
     await page.goto(`chrome-extension://${id}/popup.html`);
     await sleep(500);
     await page.click(`[data-tab=${tab}]`);
@@ -130,13 +127,13 @@ const CSS = `
   const request = alertCard(207, "Hazel sent you a friend request", "@hazelnutz · 3 mutual friends", ["Accept", "Decline"]);
   const lost = alertCard(208, "Bram is no longer your friend", "Friends for 8 months · @bramblebee");
   const playing = alertCard(201, "Milo is playing", "Tower of Turtles", ["Join", "View profile"]);
-  const wide = (tab, light, title, text) => `<div class="page ${light ? "light" : ""}"><div><h1>${title}</h1><p>${text}</p></div><img class="shot" src="${shots[tab]}"></div>`;
+  const wide = (tab, title, text) => `<div class="page"><div><h1>${title}</h1><p>${text}</p></div><img class="shot" src="${shots[tab]}"></div>`;
   const art = {
     "store/1-alerts.png": [1280, 800, `<div class="page"><div><h1>Know who added you, and who left</h1><p>Friend alerts in seconds, right on your screen.</p></div><div class="stack">${request}${lost}${playing}</div></div>`],
-    "store/2-activity.png": [1280, 800, wide("activity", false, "Everything that changed, in one list", "Requests, new friends and lost friends, with how long you were friends.")],
-    "store/3-friends.png": [1280, 800, wide("friends", true, "See who’s on and join them", "Star your favorites and get told when they start playing.")],
-    "store/4-requests.png": [1280, 800, wide("requests", false, "Answer requests on the spot", "Accept or decline without opening Roblox.")],
-    "store/5-settings.png": [1280, 800, wide("settings", true, "Only the alerts you want", "Pick what matters, snooze, or hold alerts while you play.")],
+    "store/2-activity.png": [1280, 800, wide("activity", "Everything that changed, in one list", "Requests, new friends and lost friends, with how long you were friends.")],
+    "store/3-friends.png": [1280, 800, wide("friends", "See who’s on and join them", "Star your favorites and get told when they start playing.")],
+    "store/4-requests.png": [1280, 800, wide("requests", "Answer requests on the spot", "Accept or decline without opening Roblox.")],
+    "store/5-settings.png": [1280, 800, wide("settings", "Only the alerts you want", "Pick what matters, snooze, or hold alerts while you play.")],
     "store/tile-small.png": [440, 280, `<div style="width:440px;height:280px;background:#1b2140;display:grid;place-content:center;justify-items:center;gap:18px"><img src="${ICON}" width="104"><h1 style="font-size:36px;letter-spacing:-.5px">Friend Alerts</h1></div>`],
     "store/tile-large.png": [1400, 560, `<div style="width:1400px;height:560px;background:#1b2140;display:grid;grid-template-columns:1fr 430px;align-items:center;padding:0 110px;gap:60px"><div><img src="${ICON}" width="110"><h1 style="font-size:68px;margin-top:28px">Friend Alerts</h1><p style="font-size:29px;color:#bcc5ea;margin-top:14px">Know who added you, and who left.</p></div><div class="stack">${request}${lost}</div></div>`],
     "store/logo.png": [300, 300, `<div style="width:300px;height:300px;display:grid;place-items:center"><img src="${ICON}" width="256"></div>`],
@@ -150,6 +147,14 @@ const CSS = `
     await out.screenshot({ path: path.join(ROOT, file), omitBackground: file.endsWith("logo.png") });
   }
   for (const [n, tab] of [[2, "activity"], [3, "friends"], [4, "requests"], [5, "settings"]]) fs.copyFileSync(path.join(ROOT, `store/${n}-${tab}.png`), path.join(ROOT, `pictures/${tab}.png`));
+  // Opera takes 612 x 408 at most.
+  fs.mkdirSync(path.join(ROOT, "store/opera"), { recursive: true });
+  await out.setViewport({ width: 612, height: 408, deviceScaleFactor: 1 });
+  for (const n of ["1-alerts", "2-activity", "3-friends", "4-requests", "5-settings"]) {
+    await out.setContent(`<style>*{margin:0}body{background:#1b2140;display:grid;place-items:center;height:408px}img{width:612px;display:block}</style><img src="${dataUrl(path.join(ROOT, `store/${n}.png`))}">`);
+    await out.evaluate(() => document.images[0].decode());
+    await out.screenshot({ path: path.join(ROOT, `store/opera/${n}.png`) });
+  }
   await browser.close();
   close();
   fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

@@ -18,5 +18,5 @@ Promise.all(parts.map(run)).then((results) => {
   console.log(results.map((r) => r.text.trim()).join("\n\n"));
   const bad = results.filter((r) => r.code !== 0).length;
   console.log(bad ? `\n${bad} of ${parts.length} parts failed` : `\nAll ${parts.length} parts passed`);
-  process.exit(bad ? 1 : 0);
+  process.exitCode = bad ? 1 : 0;
 });

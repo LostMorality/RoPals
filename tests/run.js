@@ -188,6 +188,12 @@ async faults() {
   ok((await b.toasts()).length === n && (await acc()).friends.includes(5040), "60 friends missing from a bad list: no false alarm");
   world.hideFromList.clear();
 
+  world.fail = { "friends/find": 500 };
+  await b.sw.evaluate(() => actions.star({ account: 1000, user: 203, on: true }));
+  await b.sw.evaluate(() => chrome.storage.local.remove("online"));
+  await forceCheck();
+  ok((await b.get("online"))?.account === 1000, "friend list broken: the online check still runs");
+
   world.fail = { "friends/find": 429 };
   await forceCheck();
   world.fail = {};
@@ -203,6 +209,17 @@ async faults() {
   t = await b.wait("You and Nova", 5000);
   ok(t >= 0, "picture server down, alert still shows", `${t} ms`);
   world.fail = {};
+
+  await b.sw.evaluate(() => {
+    self.keep = chrome.notifications.create;
+    chrome.notifications.create = async () => { throw new Error("blocked"); };
+  });
+  world.friends[1000].add(206);
+  world.push("FriendshipCreated", 206);
+  await until(async () => (await b.get("log")).some((e) => e.user === 206 && e.type === "added"), 4000);
+  await forceCheck();
+  ok((await b.get("status")).error === null && !(await b.get("outbox")).length, "alerts blocked by the system: checks go on, change is listed");
+  await b.sw.evaluate(() => { chrome.notifications.create = self.keep; });
 
   world.people[5003] = { displayName: "Gone Guy", name: "gone_guy", banned: true };
   world.friends[1000].delete(5003);
@@ -259,6 +276,16 @@ async accounts() {
   world.fail = {};
   world.me = 1000;
   await b.sw.evaluate(() => check({ force: true }).then(() => true));
+
+  // Switch accounts in the middle of a check
+  const kept = (await acc(1000)).friends.length;
+  await b.sw.evaluate(() => {
+    const real = getMe;
+    let calls = 0;
+    getMe = async () => (++calls === 2 ? ((getMe = real), { id: 2000, name: "tester_alt" }) : real());
+    return check({ force: true }).then(() => true);
+  });
+  ok((await acc(1000)).friends.length === kept, "account switched mid-check: nothing gets mixed up");
 
   // Settings
   await b.sw.evaluate(() => actions.settings({ patch: { removed: false } }));
@@ -441,6 +468,7 @@ async chaos(mode) {
   const asked = new Set();
   const paths = ["friends/find", "friends/statuses", "friends/count", "friend-requests/count", "friends/requests", "avatar-headshot", "profile-insights", "users/authenticated", "cdn"];
   let changes = 0;
+  const flips = new Map();
   const end = Date.now() + 45000;
   while (Date.now() < end) {
     const what = random();
@@ -449,6 +477,7 @@ async chaos(mode) {
       const had = world.friends[1000].has(id);
       had ? world.friends[1000].delete(id) : world.friends[1000].add(id);
       changes++;
+      flips.set(id, (flips.get(id) ?? 0) + 1);
       if (random() < 0.7) world.push(had ? "FriendshipDestroyed" : "FriendshipCreated", id);
     } else if (what < 0.55) {
       const from = 9000 + asked.size;
@@ -488,6 +517,8 @@ async chaos(mode) {
     if (e.type === "request") return !asked.has(e.user);
     const was = state.get(e.user);
     state.set(e.user, e.type === "added");
+    flips.set(e.user, (flips.get(e.user) ?? 0) - 1);
+    if (flips.get(e.user) < 0) return true;
     return was === undefined || was === (e.type === "added");
   });
   ok(!wrong.length, "chaos: no false or doubled friend alerts", `${log.length} alerts${wrong.length ? ", wrong: " + JSON.stringify(wrong.slice(0, 3)) : ""}`);
@@ -536,7 +567,7 @@ async awake(mode) {
   await b?.browser.close();
   close();
   console.log(bad ? `${PART}: ${bad} FAILED` : `${PART}: ALL PASSED`);
-  process.exit(bad ? 1 : 0);
+  process.stdout.write("", () => process.exit(bad ? 1 : 0));
 })().catch((e) => {
   console.error(`${PART} broke:`, e);
   process.exit(1);
