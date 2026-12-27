@@ -92,4 +92,4 @@ Made by **Pops** · [GitHub](https://github.com/LostMorality)
 
 Copyright (c) 2026 Pops. Free to use, change and share under the [MIT License](LICENSE), as long as the copyright notice stays in.
 
-Not made by or connected to Roblox Corporation.
+Not made by or connected to Roblox Corporation. The accounts in the pictures are well-known Roblox accounts used as examples. They have nothing to do with RoPals.

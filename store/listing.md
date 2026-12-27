@@ -1,6 +1,6 @@
 # Store texts
 
-Copy these into the store forms. Pictures are in this folder.
+Copy these into the store forms. Pictures are in this folder. `firefox/` has the ones for Firefox (no buttons on alerts, checks every 30s) and `opera/` the ones for Opera (three at most).
 
 ## Name
 RoPals: Friend Alerts for Roblox
