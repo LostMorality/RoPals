@@ -37,15 +37,13 @@ Turn off the kinds you don't care about, snooze for an hour, or hold alerts unti
 
 ## Install
 
-The store pages are on their way. Until then:
+**Firefox**: [get RoPals from Firefox Add-ons](https://addons.mozilla.org/firefox/addon/ropals/) and press **Add to Firefox**.
 
-**Chrome, Edge, Brave, Opera**
+**Chrome, Edge, Brave, Opera** (the Opera store page is on its way):
 
 1. Press the green **Code** button above, then **Download ZIP**, and unpack it somewhere it can stay.
 2. Open `chrome://extensions` (`edge://`, `brave://` and `opera://` work the same) and turn on **Developer mode**.
 3. Press **Load unpacked** and pick the `extension` folder.
-
-**Firefox** only keeps extensions that come from its store, so wait for that one.
 
 Then sign in to Roblox in the same browser. That's the whole setup.
 
