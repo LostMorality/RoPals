@@ -1,6 +1,6 @@
 # Store texts
 
-Copy these into the store forms. Pictures are in this folder. `firefox/` has the ones for Firefox (no buttons on alerts, checks every 30s) and `opera/` the ones for Opera (three at most).
+Copy these into the store forms. Pictures are in this folder. `firefox/` has the ones for Firefox (no buttons on alerts) and `opera/` the ones for Opera (three at most).
 
 ## Name
 RoPals: Friend Alerts for Roblox
@@ -13,15 +13,18 @@ RoPals tells you when something changes on your Roblox friends list, within seco
 
 ALERTS FOR
 • Friend requests, with Accept and Decline on the alert
-• New friends
+• New friends, and old friends who came back
 • Lost friends: who left, how long you were friends, and whether the account was banned or deleted
+• Name changes: who a friend used to be
 • Favorites: star a friend and hear when they come online or start a game, with a Join button
 
 ALSO IN IT
 • A list of the last 500 changes that you can save as a file
-• Your friends list with search, who is online and what they are playing
+• Your friends list with search and sorting, who is online and what they are playing
+• Private notes, so you remember who somebody is. Only you can see them
 • All waiting friend requests in one place
 • New and lost friends on the other accounts you've used in this browser
+• You choose how often it checks, from every second to once a minute
 • Snooze for an hour, or hold alerts until you leave your game
 • Dark and light look
 
@@ -46,12 +49,12 @@ Chrome: Social Networking. Edge: Social. Firefox: Alerts & Updates, Social & Com
 Tells the user about changes to their own Roblox friends list: requests, new friends, lost friends, and chosen friends coming online.
 
 ## Why each permission (Chrome, Edge)
-- **alarms**: checks for changes every 30 seconds, also after the browser put the extension to sleep.
+- **alarms**: keeps the checks going, also after the browser put the extension to sleep.
 - **background**: keeps alerts coming when the last window is closed, if the user allowed background apps in the browser.
 - **notifications**: shows the alerts. This is the main job of the extension.
-- **storage**: keeps the last known friends list to compare with, plus history, favorites and settings, on this computer.
+- **storage**: keeps the last known friends list to compare with, plus history, favorites, notes and settings, on this computer.
 - **friends.roblox.com**: friends list, friend requests, online friends, and accepting or declining when the user presses the button.
-- **users.roblox.com**: which account is signed in, and names.
+- **users.roblox.com**: which account is signed in, names, and name changes.
 - **thumbnails.roblox.com, rbxcdn.com**: profile pictures.
 - **presence.roblox.com**: whether the user is in a game, for "Hold while I play".
 - **apis.roblox.com/profile-insights-api**: when a friendship began.
@@ -64,4 +67,4 @@ Tells the user about changes to their own Roblox friends list: requests, new fri
 - Firefox: the manifest says no data collection, because nothing goes to the developer or anyone but Roblox.
 
 ## Notes for reviewers
-Needs a signed-in Roblox account in the same browser. Open the extension, go to Settings and press "Send a test alert" to see an alert without waiting for a friend. Friend changes show up within 10 seconds (about a minute in Firefox). The code is not minified. A test account can be provided on request.
+Needs a signed-in Roblox account in the same browser. Open the extension, go to Settings and press "Send a test alert" to see an alert without waiting for a friend. Friend changes show up within about 10 seconds. The slider under Settings, Checking makes that 1 to 60 seconds. The code is not minified. A test account can be provided on request.

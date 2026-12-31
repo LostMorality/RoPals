@@ -123,11 +123,14 @@ const CSS = `
       mk("removed", 210, now - 30 * 3600e3, { gone: true }),
       mk("added", 203, now - 27 * 3600e3),
       mk("removed", 208, back(0.5), { met: now - 245 * 86400e3 }),
-      mk("added", 205, back(0.2)),
+      mk("renamed", 206, back(0.35), { from: { name: "ReeseMcBlox", displayName: "Reese" }, to: { name: "ReeseMcBlox", displayName: "ReeseMcBlox" } }),
+      mk("added", 205, back(0.2), { left: now - 95 * 86400e3 }),
       mk("request", 207, now - 40e3, { read: false }),
     ];
     log.sort((a, b) => a.at - b.at);
     await chrome.storage.local.set({ log });
+    await actions.note({ user: 201, text: "Great at sword fights" });
+    await actions.note({ user: 202, text: "Met in Crossroads" });
     await actions.star({ account: 1000, user: 201, on: true });
     await actions.star({ account: 1000, user: 204, on: true });
     await check({ online: true, force: true });
@@ -148,8 +151,6 @@ const CSS = `
       if (!firefox) return;
       // What popup.js does by itself in Firefox.
       for (const label of document.querySelectorAll("[data-chromium]")) label.remove();
-      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      while (walk.nextNode()) walk.currentNode.data = walk.currentNode.data.replace("Checking every 10s", "Checking every 30s");
     }, look === "firefox");
     const file = path.join(profile, `${look}-${tab}.png`);
     await page.screenshot({ path: file });
@@ -167,8 +168,8 @@ const CSS = `
   const wide = (look, tab, title, text) => `<div class="page"><div><h1>${title}</h1><p>${text}</p></div><img class="shot" src="${shots[look][tab]}">${NOTE}</div>`;
   const set = (dir, look, cards) => ({
     [`${dir}/1-alerts.png`]: [1280, 800, `<div class="page"><div><h1>Know who added you, and who left</h1><p>${look === "firefox" ? "Friend alerts" : "Friend alerts in seconds"}, right on your screen.</p></div><div class="stack">${cards.request}${cards.lost}${cards.playing}</div>${NOTE}</div>`],
-    [`${dir}/2-activity.png`]: [1280, 800, wide(look, "activity", "Everything that changed, in one list", "Requests, new friends and lost friends, with how long you were friends.")],
-    [`${dir}/3-friends.png`]: [1280, 800, wide(look, "friends", "See who’s on and join them", "Star your favorites and get told when they start playing.")],
+    [`${dir}/2-activity.png`]: [1280, 800, wide(look, "activity", "Everything that changed, in one list", "Requests, new friends, lost friends and name changes.")],
+    [`${dir}/3-friends.png`]: [1280, 800, wide(look, "friends", "See who’s on and join them", "Star your favorites, and add private notes to remember who’s who.")],
     [`${dir}/4-requests.png`]: [1280, 800, wide(look, "requests", "Answer requests on the spot", "Accept or decline without opening Roblox.")],
     [`${dir}/5-settings.png`]: [1280, 800, wide(look, "settings", "Only the alerts you want", "Pick what matters, snooze, or hold alerts while you play.")],
   });

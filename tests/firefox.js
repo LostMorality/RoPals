@@ -31,7 +31,14 @@ setInterval(async () => {
     chromiumOnly: view.querySelectorAll("[data-chromium]").length,
     credit: view.querySelector("footer").textContent,
   };
-  fetch("https://friends.roblox.com/__report", { method: "POST", body: JSON.stringify({ started, status, toasts, popup }) }).catch(() => {});
+  fetch("https://friends.roblox.com/__report", { method: "POST", body: JSON.stringify({ started, status, toasts, popup }) })
+    .then((res) => res.json())
+    .then(async ({ close }) => {
+      if (!close || !view) return;
+      await actions.settings({ patch: { every: 1 } });
+      for (const tab of await chrome.tabs.query({ url: chrome.runtime.getURL("popup.html") })) await chrome.tabs.remove(tab.id);
+    })
+    .catch(() => {});
 }, 1000);
 `;
 
@@ -83,15 +90,16 @@ setInterval(async () => {
     ok(toast?.extra.length === 0, "alert leaves out what Firefox can't show", toast?.extra.join());
     ok((await until(() => last().popup?.log.includes("Milo"), 4000)) >= 0, "and it is in the activity list");
     // Firefox puts background pages to sleep. Close ours and see that it keeps looking.
-    for (const p of await browser.pages()) if (p.url().startsWith("moz-extension:")) await p.close();
+    world.answerReport = { close: true };
+    ok((await until(() => !last().popup, 10000)) >= 0, "popup closed, set to every second");
     world.wsDown = true;
     world.dropSockets();
     await sleep(30000);
     const before = world.hits["/v1/my/friends/count"];
-    await sleep(40000);
+    await sleep(60000);
     const starts = new Set(world.reports.map((r) => r.started)).size;
     const looks = world.hits["/v1/my/friends/count"] - before;
-    ok(looks >= 1, "keeps checking by itself", `${looks} checks in the last 40 s, no live feed, background started ${starts}x`);
+    ok(looks >= 45, "keeps checking every second by itself", `${looks} checks in the last 60 s, no live feed, background started ${starts}x`);
   } finally {
     await browser.close();
     close();

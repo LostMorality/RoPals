@@ -6,19 +6,24 @@ const INSIGHTS = "https://apis.roblox.com/profile-insights-api/v1";
 const LIVE_URL = "wss://realtime-signalr.roblox.com/userhub";
 
 const TICK_MINUTES = 0.5;
-const POLL_MS = 10_000;
+const EASY_PACE = 10; // seconds, never near Roblox's limits
+const SLOWEST_PACE = 60;
+const EASE_MS = 10 * 60_000;
 const FULL_CHECK_MS = 5 * 60_000;
 const OTHER_ACCOUNT_MS = 5 * 60_000;
-const ONLINE_MS = 30_000;
 const AWAY_MS = 3 * 60_000;
 const GAP_MS = 5 * 60_000;
 const PERSON_TTL_MS = 24 * 3600_000;
+const NAMES_MS = 3 * 3600_000;
+const NAMES_RETRY_MS = 30 * 60_000;
 const MAX_LOG = 500;
 const MAX_PEOPLE = 3000;
 const MAX_ACCOUNTS = 5;
 const MAX_REQUEST_PAGES = 5;
 const MAX_SEEN = 1000;
 const MAX_TOASTS = 4;
+const MAX_PAST = 1000;
+const MAX_NOTE = 100;
 
 // Firefox shows plain alerts: no buttons, and sound is up to the system.
 const PLAIN_ALERTS = chrome.runtime.getURL("").startsWith("moz-extension:");
@@ -28,6 +33,7 @@ const DEFAULTS = {
   request: true,
   added: true,
   removed: true,
+  renamed: true,
   online: true,
   playing: true,
   hold: false,
@@ -35,6 +41,8 @@ const DEFAULTS = {
   sound: true,
   sticky: false,
   others: true,
+  sort: "online",
+  every: EASY_PACE,
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,11 +61,25 @@ function makeLock() {
 const checkLock = makeLock();
 const storeLock = makeLock();
 
+// Only written when something is new, or checking every second would never let the disk rest.
 const setStatus = (patch) =>
   storeLock(async () => {
-    const status = { ...(await load("status", {})), ...patch };
-    await chrome.storage.local.set({ status });
+    const status = await load("status", {});
+    if (Object.keys(patch).some((k) => patch[k] !== status[k])) await chrome.storage.local.set({ status: { ...status, ...patch } });
   });
+
+// ---------- How often to look ----------
+
+let every = EASY_PACE;
+let lastLook = 0;
+let easedUntil = 0;
+let failures = 0;
+
+const tidyPace = (n) => Math.min(SLOWEST_PACE, Math.max(1, Math.round(Number(n)) || EASY_PACE));
+const isEased = () => every < EASY_PACE && Date.now() < easedUntil;
+const pace = () => (isEased() || failures ? Math.max(every, EASY_PACE) : every);
+const isTime = () => Date.now() - lastLook >= pace() * 1000 - 500;
+const onlineGap = () => Math.min(60_000, Math.max(5000, pace() * 3000));
 
 // ---------- Roblox requests ----------
 
@@ -96,6 +118,8 @@ async function api(url, { method = "GET", body } = {}) {
     if (res.status === 429) {
       const wait = Number(res.headers.get("retry-after")) || 60;
       restUntil.set(restKey(url), Date.now() + Math.min(wait, 300) * 1000);
+      // Roblox had enough, so go easy for a while.
+      if (method === "GET" && (url.startsWith(FRIENDS) || url.endsWith("/authenticated"))) easedUntil = Date.now() + EASE_MS;
     }
     throw new ApiError(res.status, url);
   }
@@ -435,9 +459,84 @@ async function diffRequests(account, hints) {
   return events;
 }
 
+// Roblox swaps in names like "[ Content Deleted 123 ]" or "####" itself. That's not the friend renaming.
+const isRealName = (u) => !!u.name && ![u.name, u.displayName].some((n) => /^\[|^#+$/.test(n));
+
+// Looks at every friend's name a few times a day and compares it with last time.
+async function diffNames(account) {
+  const now = Date.now();
+  if (!account.friends?.length || now < (account.namesNext ?? 0)) return null;
+  const lastLook = account.namesAt ?? 0;
+  account.namesNext = now + NAMES_RETRY_MS;
+  const found = [];
+  for (let i = 0; i < account.friends.length; i += 100) {
+    const userIds = account.friends.slice(i, i + 100);
+    const { data } = await api(`${USERS}/users`, { method: "POST", body: { userIds, excludeBannedUsers: false } });
+    for (const u of data) found.push({ id: u.id, name: u.name, displayName: u.displayName || u.name });
+  }
+  account.namesNext = now + NAMES_MS;
+  account.namesAt = now;
+
+  const before = account.names ?? {};
+  const names = {};
+  const changes = [];
+  for (const id of account.friends) if (before[id]) names[id] = before[id];
+  for (const u of found) {
+    if (!isRealName(u)) continue;
+    const to = { name: u.name, displayName: u.displayName };
+    const from = before[u.id];
+    if (from && (from.name !== to.name || from.displayName !== to.displayName)) changes.push({ id: u.id, from, to });
+    names[u.id] = to;
+  }
+  account.names = names;
+  if (!changes.length) return [];
+
+  const log = await storeLock(async () => {
+    const people = await load("people", {});
+    for (const { id, to } of changes) if (people[id]) Object.assign(people[id], to);
+    await chrome.storage.local.set({ people });
+    return load("log", []);
+  });
+  // A friend of two accounts is only news once: the other account may have told it since this one last looked.
+  const told = ({ id, to }) => {
+    const last = log.findLast((e) => e.type === "renamed" && e.user === id && e.account !== account.id && e.at >= lastLook);
+    return last?.to.name === to.name && last.to.displayName === to.displayName;
+  };
+  return changes.filter((c) => !told(c)).map(({ id, from, to }) => makeEvent(account, "renamed", id, { from, to }));
+}
+
+// Remembers who left, so coming back is told apart from a new friend.
+async function markReturns(accounts, account, events, log) {
+  const past = await load("past", {});
+  if (!(account.id in past)) {
+    past[account.id] = {};
+    for (const e of log) {
+      if (e.account !== account.id) continue;
+      if (e.type === "removed") past[account.id][e.user] = e.at;
+      else if (e.type === "added") delete past[account.id][e.user];
+    }
+  }
+  for (const id of Object.keys(past)) if (!accounts[id]) delete past[id];
+  const mine = past[account.id];
+  for (const e of events) {
+    if (e.type === "removed") mine[e.user] = e.at;
+    else if (e.type === "added" && mine[e.user]) {
+      e.left = mine[e.user];
+      delete mine[e.user];
+    }
+  }
+  const ids = Object.keys(mine);
+  if (ids.length > MAX_PAST) for (const id of ids.sort((a, b) => mine[a] - mine[b]).slice(0, ids.length - MAX_PAST)) delete mine[id];
+  return past;
+}
+
+const withoutTime = (account) => JSON.stringify({ ...account, lastSeen: 0 });
+
 async function commit(account, events) {
   await storeLock(async () => {
     const accounts = await load("accounts", {});
+    const old = accounts[account.id];
+    if (!events.length && old && account.lastSeen - old.lastSeen < 60_000 && withoutTime(old) === withoutTime(account)) return;
     accounts[account.id] = account;
     const ids = Object.keys(accounts);
     if (ids.length > MAX_ACCOUNTS) {
@@ -449,7 +548,9 @@ async function commit(account, events) {
       for (const e of events) {
         if (handledHere.delete(`${e.account}:${e.user}`)) e.read = e.quiet = true;
       }
-      const log = [...(await load("log", [])), ...events];
+      const old = await load("log", []);
+      save.past = await markReturns(accounts, account, events, old);
+      const log = [...old, ...events];
       log.sort((a, b) => a.at - b.at);
       save.log = log.slice(-MAX_LOG);
       // Saved together with the new list, so a crash can't eat an alert.
@@ -488,8 +589,14 @@ async function checkMain(me, hints, force) {
     }
   }
   const friendsChanged = changed(friendCount, account.friendCount, account.lastFriends);
-  if (friendsChanged || account.recheck > 0 || Object.keys(account.missing ?? {}).length || due(account.lastFriends)) {
+  // A new count gets a look at once. Looking again needs a pause, whatever the pace: Roblox's lists can trail behind for seconds.
+  const paused = (tried, count, gap) => force || hints.size || !tried || tried.count !== count || now - tried.at >= gap;
+  if (
+    (friendsChanged || account.recheck > 0 || Object.keys(account.missing ?? {}).length || due(account.lastFriends)) &&
+    paused(account.triedFriends, friendCount, account.recheck === 3 ? 2000 : 9000)
+  ) {
     listsRead = true;
+    account.triedFriends = { count: friendCount, at: now };
     try {
       const drop = friendCount === null ? 0 : (account.friendCount ?? 0) - friendCount;
       const found = await diffFriends(account, drop);
@@ -502,8 +609,13 @@ async function checkMain(me, hints, force) {
       errors.push(e);
     }
   }
-  if (changed(requestCount, account.requestCount, account.lastRequests) || hints.size || due(account.lastRequests)) {
+  if (
+    (changed(requestCount, account.requestCount, account.lastRequests) || hints.size || due(account.lastRequests)) &&
+    paused(account.triedRequests, requestCount, account.requestTries === 1 ? 2000 : 9000)
+  ) {
     listsRead = true;
+    if (account.triedRequests?.count !== requestCount) account.requestTries = 0;
+    account.triedRequests = { count: requestCount, at: now };
     try {
       const found = await diffRequests(account, hints);
       events.push(...found);
@@ -511,7 +623,7 @@ async function checkMain(me, hints, force) {
       // More requests than before but none new: the list is behind, so look again.
       const behind = !found.length && account.requestCount != null && requestCount > account.requestCount;
       account.requestTries = behind ? (account.requestTries ?? 0) + 1 : 0;
-      if (!behind || account.requestTries >= 3) {
+      if (!behind || account.requestTries >= 4) {
         account.requestCount = requestCount;
         account.requestTries = 0;
       }
@@ -523,6 +635,9 @@ async function checkMain(me, hints, force) {
   // Signing in to another account halfway through would mix up the two.
   if ((events.length || listsRead) && (await getMe())?.id !== me.id) throw new AccountSwitched();
   await commit(account, events);
+  // Names come last. Asking for hundreds of them can be slow or run into Roblox's limit, and friend news shouldn't wait for that.
+  const renamed = await diffNames(account).catch((e) => (console.warn("Name check failed:", e.message), []));
+  if (renamed) await commit(account, renamed);
   return { found: events, error: errors[0] };
 }
 
@@ -545,7 +660,7 @@ async function checkOnline(me, asked) {
   const now = Date.now();
   const same = last.account === me.id;
   const stars = await getStars(me.id);
-  if (!asked && (!stars.length || (same && now - last.at < ONLINE_MS))) return;
+  if (!asked && (!stars.length || (same && now - last.at < onlineGap() - 500))) return;
   if (asked && same && now - last.at < 8000) return;
 
   const list = await getOnline(me.id);
@@ -608,7 +723,6 @@ async function checkOthers(me) {
 }
 
 let queued = null;
-let failures = 0;
 
 function check({ hints = [], force = false, online = false } = {}) {
   if (queued) {
@@ -617,6 +731,7 @@ function check({ hints = [], force = false, online = false } = {}) {
     queued.online ||= online;
     return queued.promise;
   }
+  lastLook = Date.now();
   const job = { hints: new Set(hints), force, online };
   queued = job;
   job.promise = checkLock(async () => {
@@ -637,7 +752,8 @@ function check({ hints = [], force = false, online = false } = {}) {
       if (error) await noteFailure(error);
       else {
         failures = 0;
-        await setStatus({ error: null, lastCheck: Date.now() });
+        const { lastCheck = 0 } = await load("status", {});
+        await setStatus({ error: null, eased: isEased(), ...(Date.now() - lastCheck > 9000 && { lastCheck: Date.now() }) });
       }
       return found;
     } catch (e) {
@@ -765,6 +881,16 @@ function describe(event, person) {
     const mutual = event.mutual ? `${event.mutual} mutual friend${event.mutual === 1 ? "" : "s"}` : "";
     return { title: `${name} sent you a friend request`, message: [handle, mutual].filter(Boolean).join(" · ") };
   }
+  if (event.type === "renamed") {
+    const { from, to } = event;
+    const handles = from.name === to.name ? `@${to.name}` : `@${from.name} is now @${to.name}`;
+    const title = from.displayName === to.displayName ? `${to.displayName} changed their username` : `${from.displayName} is now ${to.displayName}`;
+    return { title, message: handles };
+  }
+  if (event.type === "added" && event.left) {
+    const away = event.at - event.left >= 86_400_000 ? `Back after ${howLong(event.at - event.left)}` : "";
+    return { title: `${name} is your friend again`, message: [away, handle].filter(Boolean).join(" · ") };
+  }
   if (event.type === "added") return { title: `You and ${name} are now friends`, message: handle };
   if (event.gone) return { title: `${name} left your friends list`, message: `${handle} was banned or deleted by Roblox`.trim() };
   // Length goes first: Windows cuts long lines at the end.
@@ -794,6 +920,7 @@ async function toast(id, options) {
 }
 
 const deliverLock = makeLock();
+let holdUntil = 0;
 
 function deliver() {
   return deliverLock(async () => {
@@ -803,19 +930,25 @@ function deliver() {
     const settings = await getSettings();
     const wanted = outbox.filter((e) => settings.enabled && settings[e.type] && Date.now() > settings.snoozeUntil);
     if (wanted.length && settings.hold) {
+      if (pace() < EASY_PACE && Date.now() < holdUntil) return;
       const me = await getMe().catch(() => null);
-      if (me && (await amIPlaying(me.id).catch(() => false))) return;
+      if (me && (await amIPlaying(me.id).catch(() => false))) {
+        holdUntil = Date.now() + EASY_PACE * 1000;
+        return;
+      }
     }
     if (wanted.length) {
       const people = await lookUpPeople(wanted.slice(0, 50).map((e) => e.user)).catch(() => ({}));
       const accounts = await load("accounts", {});
       const several = Object.keys(accounts).length > 1;
+      const notes = await load("notes", {});
       if (wanted.length > MAX_TOASTS) {
         const n = (type) => wanted.filter((e) => e.type === type).length;
         const parts = [
           n("request") && `${n("request")} friend request${n("request") === 1 ? "" : "s"}`,
           n("added") && `${n("added")} new friend${n("added") === 1 ? "" : "s"}`,
           n("removed") && `${n("removed")} no longer friends`,
+          n("renamed") && `${n("renamed")} name change${n("renamed") === 1 ? "" : "s"}`,
         ].filter(Boolean);
         await toast(`many:${wanted[0].id}`, {
           title: `${wanted.length} friend updates`,
@@ -823,8 +956,11 @@ function deliver() {
         });
       } else {
         for (const e of wanted) {
+          const { title, message } = describe(e, people[e.user]);
+          const note = notes[e.user] && `Note: ${notes[e.user]}`;
           await toast(`event:${e.id}`, {
-            ...describe(e, people[e.user]),
+            title,
+            message: [message, note].filter(Boolean).join("\n"),
             ...(await pictureFor(people[e.user])),
             ...(several && accounts[e.account] && { contextMessage: `On your account @${accounts[e.account].name}` }),
             buttons:
@@ -920,16 +1056,36 @@ const actions = {
       await chrome.storage.local.set({ stars: { ...stars, [account]: [...mine] } });
       return true;
     }),
+  note: ({ user, text }) =>
+    storeLock(async () => {
+      const notes = await load("notes", {});
+      const clean = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_NOTE);
+      if (clean) notes[user] = clean;
+      else delete notes[user];
+      await chrome.storage.local.set({ notes });
+      return true;
+    }),
   read: () => markRead(),
   answer: ({ account, user, accept }) => answerRequest(account, user, accept),
   people: ({ ids }) => lookUpPeople(ids),
-  settings: ({ patch }) =>
-    storeLock(async () => {
-      await chrome.storage.local.set({ settings: { ...(await getSettings()), ...patch } });
-      return true;
-    }),
+  settings: async ({ patch }) => {
+    await storeLock(async () => {
+      const settings = { ...(await getSettings()), ...patch };
+      if ("every" in patch) {
+        every = settings.every = tidyPace(patch.every);
+        easedUntil = 0;
+      }
+      if ("hold" in patch) holdUntil = 0;
+      await chrome.storage.local.set({ settings });
+    });
+    if ("every" in patch) await setStatus({ eased: false });
+    return true;
+  },
   clear: async () => {
-    await storeLock(() => chrome.storage.local.set({ log: [] }));
+    await storeLock(async () => {
+      const past = Object.fromEntries(Object.keys(await load("accounts", {})).map((id) => [id, {}]));
+      await chrome.storage.local.set({ log: [], past });
+    });
     await updateBadge();
     return true;
   },
@@ -955,23 +1111,36 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 chrome.notifications.onClicked.addListener((id) => onToast(id));
 chrome.notifications.onButtonClicked?.addListener((id, button) => onToast(id, button));
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === "tick") check();
+  if (alarm.name === "tick") ready.then(() => isTime() && check());
 });
 chrome.runtime.onStartup.addListener(() => check({ force: true }));
 chrome.runtime.onInstalled.addListener(() => check({ force: true }));
 
 // Without the live feed this does the watching. The storage call resets the
 // browser's idle timer, so the worker isn't shut down between looks.
+let quiet = 0;
 setInterval(async () => {
-  const { signedIn } = await load("status", {});
-  if (!live?.ready && signedIn && !queued && failures < 3) check();
-}, POLL_MS);
+  // The live feed brings friend news by itself. Favorites coming online still have to be looked up.
+  const wanted = () => !queued && failures < 3 && (live?.ready ? Date.now() - lastLook >= onlineGap() - 500 : isTime());
+  if (!wanted() && ++quiet % 10) return;
+  const { signedIn, account } = await load("status", {});
+  if (!signedIn || (live?.ready && !(await getStars(account)).length)) return;
+  if (wanted()) check();
+}, 1000);
+
+const ready = (async () => {
+  every = tidyPace((await getSettings()).every);
+  lastLook ||= (await load("status", {})).lastCheck ?? 0;
+  // A clock that was set back must not stop the checks.
+  if (lastLook > Date.now()) lastLook = 0;
+})().catch((e) => console.warn("Settings not read:", e.message));
 
 // Runs on every worker start, because browsers sometimes drop alarms.
 (async () => {
+  await ready;
   await setStatus({ live: live?.ready === true });
   const alarm = await chrome.alarms.get("tick");
   if (alarm?.periodInMinutes !== TICK_MINUTES) await chrome.alarms.create("tick", { periodInMinutes: TICK_MINUTES });
   await deliver().catch((e) => console.warn("Delivery failed:", e.message));
-  await check();
+  if (isTime()) await check();
 })();

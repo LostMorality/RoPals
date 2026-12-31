@@ -74,7 +74,7 @@ function fakeRoblox(port) {
       }
       if (p === "/__report") {
         world.reports.push(JSON.parse(body));
-        return send(200, {});
+        return send(200, world.answerReport ?? {});
       }
       world.hits[p] = (world.hits[p] ?? 0) + 1;
       for (const [part, status] of Object.entries(world.fail)) if (p.includes(part)) return send(status, { errors: [] }, status === 429 ? { "retry-after": "1" } : {});

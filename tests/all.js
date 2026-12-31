@@ -8,7 +8,7 @@ const run = (part) =>
   new Promise((resolve) => {
     let text = "";
     const script = part === "firefox" ? "firefox.js" : "run.js";
-    const child = spawn(process.execPath, [`${__dirname}/${script}`, part], { timeout: 150_000 });
+    const child = spawn(process.execPath, [`${__dirname}/${script}`, part], { timeout: 240_000 });
     child.stdout.on("data", (d) => (text += d));
     child.stderr.on("data", (d) => (text += d));
     child.on("close", (code) => resolve({ code, text }));

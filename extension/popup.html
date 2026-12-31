@@ -31,6 +31,7 @@
       <button data-filter="request">Requests</button>
       <button data-filter="added">Added</button>
       <button data-filter="removed">Removed</button>
+      <button data-filter="renamed">Names</button>
     </div>
     <div class="list" id="log"></div>
   </section>
@@ -38,8 +39,14 @@
   <section id="friends">
     <div class="find">
       <svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg>
-      <input id="search" type="search" placeholder="Find a friend" aria-label="Find a friend" autocomplete="off" spellcheck="false">
+      <input id="search" type="search" placeholder="Find a name or note" aria-label="Find a friend" autocomplete="off" spellcheck="false">
       <span id="online-count"></span>
+    </div>
+    <div class="chips" id="sorts" role="group" aria-label="Sort by">
+      <button data-sort="online">Online</button>
+      <button data-sort="oldest">Oldest</button>
+      <button data-sort="newest">Newest</button>
+      <button data-sort="name">Name</button>
     </div>
     <div class="list" id="people"></div>
   </section>
@@ -57,6 +64,7 @@
         <label title="Someone sends you a request"><span>Friend requests</span><input type="checkbox" data-set="request"></label>
         <label title="You and someone become friends"><span>New friends</span><input type="checkbox" data-set="added"></label>
         <label title="Someone is off your friends list"><span>Lost friends</span><input type="checkbox" data-set="removed"></label>
+        <label title="A friend has a new name. Checked every 3 hours."><span>Name changes</span><input type="checkbox" data-set="renamed"></label>
         <label title="Star someone in the Friends tab first"><span>Favorite comes online</span><input type="checkbox" data-set="online"></label>
         <label title="With a Join button, when they allow joining"><span>Favorite plays a game</span><input type="checkbox" data-set="playing"></label>
       </div>
@@ -71,6 +79,11 @@
       </div>
     </div>
     <button class="wide" id="test">Send a test alert</button>
+    <h2>Checking</h2>
+    <div class="card">
+      <label class="pace" title="How often RoPals looks for friend news"><span>Check every</span><em id="pace-now"></em><input type="range" id="pace" min="1" max="60" step="1"></label>
+      <p id="pace-note" hidden></p>
+    </div>
     <h2>Accounts</h2>
     <div class="card" id="accounts"></div>
     <div class="card">
@@ -79,7 +92,7 @@
     <h2>History</h2>
     <div class="row">
       <button class="wide" id="save">Save as a file</button>
-      <button class="wide" id="clear">Clear activity</button>
+      <button class="wide" id="clear" data-clear="Clear activity" title="Empties the activity list. Your notes stay.">Clear activity</button>
     </div>
     <footer>
       <p>Made by <a href="https://github.com/LostMorality" target="_blank" rel="noopener">Pops on GitHub</a></p>
