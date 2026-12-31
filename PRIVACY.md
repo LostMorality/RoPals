@@ -8,7 +8,7 @@ RoPals has no server, no analytics and no ads. Nobody but you and Roblox sees an
 
 **What it sends.** Requests go to roblox.com and its picture host rbxcdn.com, and nowhere else. Accepting or declining a request only happens when you press the button.
 
-**Deleting it.** "Clear activity" in Settings empties the history and the list of who left. Your notes stay until you empty them. Removing the extension deletes everything it stored. A history file you saved yourself stays where you put it.
+**Deleting it.** "Clear activity" in Settings and "Clear all" on the Activity page empty the history and the list of who left. Your notes stay until you empty them. Removing the extension deletes everything it stored. A history file you saved yourself stays where you put it.
 
 Changes to this page show up in its [history on GitHub](https://github.com/LostMorality/RoPals/commits/main/PRIVACY.md).
 
